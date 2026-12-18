@@ -77,6 +77,8 @@ h2{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 12px;letter-spaci
 .card.exporting .back::before{display:none}
 .linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:13px;padding:8px;min-height:36px}
 .shared .acts,.shared .foot{display:none}
+#saveShared{display:block;width:100%;margin-top:18px}
+.tip{text-align:center;font-size:13px;color:var(--mute);margin:10px 0 0}
 #sharedImg{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 2px 4px rgba(20,24,56,.08),0 18px 40px rgba(20,24,56,.16)}
 .mini{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:6px 12px;font-size:14px;font-weight:600;min-height:36px}
 .foot{text-align:center;font-size:13px;color:var(--mute);margin-top:16px}
@@ -324,8 +326,10 @@ async function getImage(){
 }
 function save(img){
   const a = document.createElement('a');
-  a.href = img.href; a.download = fileName(); a.rel = 'noopener';
+  const url = URL.createObjectURL(img.blob);
+  a.href = url; a.download = fileName(); a.rel = 'noopener';
   document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 $('dlBtn').addEventListener('click', async () => {
   if (ready && readyKey === keyNow()) { save(ready); return; }
@@ -356,9 +360,14 @@ async function showSharedImage(){
     await new Promise(r => setTimeout(r, 300));
     const img = await getImage();
     const el = document.createElement('img');
-    el.id = 'sharedImg'; el.alt = (D.name || '') + ' business card'; el.src = img.href;
+    el.id = 'sharedImg'; el.alt = (D.name || '') + ' business card'; el.src = URL.createObjectURL(img.blob);
     el.onload = () => { document.querySelector('.card').style.display = 'none'; };
-    document.querySelector('.card').after(el);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn b1'; btn.id = 'saveShared'; btn.textContent = 'Save image';
+    btn.addEventListener('click', () => save(img));
+    const tip = document.createElement('p');
+    tip.className = 'tip'; tip.textContent = 'If nothing is saved, press and hold the card image to save it.';
+    document.querySelector('.card').after(el, btn, tip);
   } catch (e) {}
 }
 render();
