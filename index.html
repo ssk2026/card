@@ -104,6 +104,7 @@ h2{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 12px;letter-spaci
       <div id="talk"></div>
     </div>
   </article>
+  <div id="sharedActs" hidden><button class="btn b1" id="saveShared" type="button">Save image</button><p class="tip" id="sharedTip">If nothing is saved, press and hold the card image to save it.</p></div>
   <div class="acts">
     <button class="btn b1" id="qrBtn" type="button">Show QR code</button>
     <button class="btn b2" id="dlBtn" type="button">Download</button>
@@ -335,23 +336,29 @@ $('copyImg').addEventListener('click', async () => {
 });
 
 if (location.hash.startsWith('#c=')) { try { D = unpackCard(location.hash.slice(3)); mode = 'shared'; document.body.classList.add('shared'); } catch (e) { D = OWN; } }
+let sharedImg = null;
 async function showSharedImage(){
   if (mode !== 'shared') return;
+  $('sharedActs').hidden = false;
   try {
     if (document.fonts) await document.fonts.ready;
     await new Promise(r => setTimeout(r, 300));
     const img = await getImage();
+    sharedImg = {blob: img.blob};
     const el = document.createElement('img');
     el.id = 'sharedImg'; el.alt = (D.name || '') + ' business card'; el.src = URL.createObjectURL(img.blob);
     el.onload = () => { document.querySelector('.card').style.display = 'none'; };
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'btn b1'; btn.id = 'saveShared'; btn.textContent = 'Save image';
-    btn.addEventListener('click', () => save(img));
-    const tip = document.createElement('p');
-    tip.className = 'tip'; tip.textContent = 'If nothing is saved, press and hold the card image to save it.';
-    document.querySelector('.card').after(el, btn, tip);
+    document.querySelector('.card').after(el);
   } catch (e) {}
 }
+$('saveShared').addEventListener('click', async () => {
+  const b = $('saveShared');
+  try {
+    if (!sharedImg) { b.textContent = 'Preparing…'; const img = await getImage(); sharedImg = {blob: img.blob}; }
+    save(sharedImg);
+  } catch (e) { $('sharedTip').textContent = 'Could not make the image here. Take a screenshot of the card instead.'; }
+  b.textContent = 'Save image';
+});
 render();
 if (document.fonts) document.fonts.ready.then(() => { readyKey = ''; prepare(); });
 showSharedImage();
