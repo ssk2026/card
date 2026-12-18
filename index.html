@@ -16,8 +16,23 @@ h2{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 12px;letter-spaci
 .wrap{max-width:480px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>
+(function(){
+  var ua = navigator.userAgent || '';
+  if (!/KAKAOTALK/i.test(ua)) return;
+  var ext = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+  document.addEventListener('DOMContentLoaded', function(){
+    var b = document.getElementById('kakaoBar'); if (b) { b.hidden = false; b.querySelector('a').href = ext; }
+  });
+  var first = true;
+  try { if (sessionStorage.getItem('kakao-ext')) first = false; else sessionStorage.setItem('kakao-ext', '1'); } catch (e) {}
+  if (first) addEventListener('load', function(){ setTimeout(function(){ location.href = ext; }, 300); });
+})();
+</script>
 </head>
 <body>
+<div id="kakaoBar" hidden style="background:#fee500;color:#191919;padding:12px 16px;font-size:15px;font-weight:600;text-align:center">Downloads may not work inside KakaoTalk. <a href="#" style="color:#191919;text-decoration:underline">Open in your browser</a></div>
+
 <style>
 .stage{max-width:640px;margin:0 auto;padding:24px 16px 12px}
 .card{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);aspect-ratio:1.75/1;border-radius:16px;container-type:inline-size;box-shadow:0 2px 4px rgba(20,24,56,.08),0 18px 40px rgba(20,24,56,.16)}
