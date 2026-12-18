@@ -76,6 +76,8 @@ h2{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 12px;letter-spaci
 .card.exporting{box-shadow:none}
 .card.exporting .back::before{display:none}
 .linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;font-size:13px;padding:8px;min-height:36px}
+.shared .acts,.shared .foot{display:none}
+#sharedImg{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 2px 4px rgba(20,24,56,.08),0 18px 40px rgba(20,24,56,.16)}
 .mini{flex:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:6px 12px;font-size:14px;font-weight:600;min-height:36px}
 .foot{text-align:center;font-size:13px;color:var(--mute);margin-top:16px}
 :focus-visible{outline:3px solid var(--or);outline-offset:2px}
@@ -242,7 +244,11 @@ function drawQR(box, size){
   box.innerHTML = '';
   const txt = qrText(D);
   if (!txt || !window.QRCode) return;
-  try { new QRCode(box, {text: txt, width: size, height: size, colorDark: '#3a3532', colorLight: '#ffffff', correctLevel: D.qrMode === 'link' ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M}); } catch (e) { box.innerHTML = ''; }
+  const tmp = document.createElement('div');
+  try { new QRCode(tmp, {text: txt, width: size, height: size, colorDark: '#3a3532', colorLight: '#ffffff', correctLevel: D.qrMode === 'link' ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M}); } catch (e) { return; }
+  const cv = tmp.querySelector('canvas');
+  if (cv) { const im = new Image(); im.alt = 'QR code'; im.src = cv.toDataURL('image/png'); box.appendChild(im); }
+  else box.appendChild(tmp);
 }
 
 function fill(d){
@@ -342,9 +348,22 @@ $('vcfBtn').addEventListener('click', () => {
   a.download = ((D.name || 'contact').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase() || 'contact') + '.vcf';
   document.body.appendChild(a); a.click(); a.remove();
 });
-if (location.hash.startsWith('#c=')) { try { D = unpackCard(location.hash.slice(3)); mode = 'shared'; } catch (e) { D = OWN; } }
+if (location.hash.startsWith('#c=')) { try { D = unpackCard(location.hash.slice(3)); mode = 'shared'; document.body.classList.add('shared'); } catch (e) { D = OWN; } }
+async function showSharedImage(){
+  if (mode !== 'shared') return;
+  try {
+    if (document.fonts) await document.fonts.ready;
+    await new Promise(r => setTimeout(r, 300));
+    const img = await getImage();
+    const el = document.createElement('img');
+    el.id = 'sharedImg'; el.alt = (D.name || '') + ' business card'; el.src = img.href;
+    el.onload = () => { document.querySelector('.card').style.display = 'none'; };
+    document.querySelector('.card').after(el);
+  } catch (e) {}
+}
 render();
 if (document.fonts) document.fonts.ready.then(() => { readyKey = ''; prepare(); });
+showSharedImage();
 }
 </script>
 </body>
