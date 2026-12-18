@@ -92,6 +92,7 @@ h2{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 12px;letter-spaci
     <button class="btn b2" id="dlBtn" type="button">Download</button>
   </div>
   <div class="acts">
+    <button class="btn b3" id="vcfBtn" type="button">Save contact</button>
     <button class="btn b3" id="makeBtn" type="button">Make your own card</button>
     <button class="btn b3" id="backBtn" type="button" hidden>Back to original</button>
   </div>
@@ -177,8 +178,8 @@ OWN.qrMode = 'url';
 let D = OWN, draft = null, mode = 'owner', ready = null, readyKey = '', timer = 0;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const okUrl = s => /^https:\/\//i.test(s || '');
-const BLANK = {name:'',title:'',org:OWN.org,interests:[],talk:{c:(OWN.talk||{}).c||'',t:'',y:''},works:[{t:''},{t:''},{t:''}],contacts:{email:''},qrMode:'vcard',logo:OWN.logo};
-try { const saved = JSON.parse(localStorage.getItem('card-draft') || 'null'); if (saved && saved.name) draft = Object.assign({}, saved, {org: OWN.org, logo: OWN.logo, qrMode: 'vcard', talk: Object.assign({}, saved.talk, {c: BLANK.talk.c})}); } catch (e) {}
+const BLANK = {name:'',title:'',org:OWN.org,interests:[],talk:{c:(OWN.talk||{}).c||'',t:'',y:''},works:[{t:''},{t:''},{t:''}],contacts:{email:''},qrMode:'link',logo:OWN.logo};
+try { const saved = JSON.parse(localStorage.getItem('card-draft') || 'null'); if (saved && saved.name) draft = Object.assign({}, saved, {org: OWN.org, logo: OWN.logo, qrMode: 'link', talk: Object.assign({}, saved.talk, {c: BLANK.talk.c})}); } catch (e) {}
 
 function render(){
   $('name').textContent = D.name || 'Your name';
@@ -199,8 +200,8 @@ function render(){
   $('wHead').hidden = !ws.length;
   $('works').innerHTML = ws.map(w => `<li>${esc(w.t)}</li>`).join('');
   drawQR($('qrCard'), 300); $('qrCard').hidden = !$('qrCard').firstChild;
-  $('note').textContent = mode === 'draft' ? 'This is your card. Tap Download to save it.' : '';
-  $('backBtn').hidden = mode !== 'draft';
+  $('note').textContent = mode === 'draft' ? 'This is your card. Tap Download to save it. Your QR code opens this card.' : '';
+  $('backBtn').hidden = mode === 'owner';
   $('makeBtn').textContent = mode === 'draft' ? 'Edit my card' : 'Make your own card';
   document.title = (D.name || 'Research card') + ' · Research card';
   prepare();
@@ -211,12 +212,22 @@ function vcard(d){
   const parts = clean(d.name).split(/\s+/), last = parts.length > 1 ? parts.pop() : '', first = parts.join(' ');
   return ['BEGIN:VCARD','VERSION:3.0',`N:${last};${first};;;`,`FN:${clean(d.name)}`, d.org && `ORG:${clean(d.org)}`, d.title && `TITLE:${clean(d.title)}`, c.email && `EMAIL:${clean(c.email)}`,'END:VCARD'].filter(Boolean).join('\n');
 }
-function qrText(d){ return d.qrMode === 'vcard' ? (d.name ? vcard(d) : '') : (d.url || ''); }
+function b64e(str){ const b = new TextEncoder().encode(str); let s = ''; b.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function b64d(str){ const s = atob(str.replace(/-/g,'+').replace(/_/g,'/')); return new TextDecoder().decode(Uint8Array.from(s, c => c.charCodeAt(0))); }
+function packCard(d){
+  const o = {n: d.name, t: d.title, i: d.interests, p: [(d.talk||{}).t || '', (d.talk||{}).y || ''], w: (d.works||[]).map(w => w.t).filter(Boolean), e: (d.contacts||{}).email || ''};
+  return OWN.url + '#c=' + b64e(JSON.stringify(o));
+}
+function unpackCard(h){
+  const o = JSON.parse(b64d(h));
+  return {name: String(o.n||''), title: String(o.t||''), org: OWN.org, interests: (o.i||[]).map(String), talk: {c: (OWN.talk||{}).c || '', t: String((o.p||[])[0]||''), y: String((o.p||[])[1]||'')}, works: (o.w||[]).map(t => ({t: String(t)})), contacts: {email: String(o.e||'')}, qrMode: 'link', logo: OWN.logo};
+}
+function qrText(d){ return d.qrMode === 'link' ? (d.name ? packCard(d) : '') : (d.url || ''); }
 function drawQR(box, size){
   box.innerHTML = '';
   const txt = qrText(D);
   if (!txt || !window.QRCode) return;
-  try { new QRCode(box, {text: txt, width: size, height: size, colorDark: '#3a3532', colorLight: '#ffffff', correctLevel: D.qrMode === 'vcard' ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M}); } catch (e) { box.innerHTML = ''; }
+  try { new QRCode(box, {text: txt, width: size, height: size, colorDark: '#3a3532', colorLight: '#ffffff', correctLevel: D.qrMode === 'link' ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M}); } catch (e) { box.innerHTML = ''; }
 }
 
 function fill(d){
@@ -233,12 +244,12 @@ function collect(){
     interests: t('f_int').split(/[,，]/).map(s => s.trim()).filter(Boolean),
     talk: {c: (OWN.talk || {}).c || '', t: t('tkt'), y: t('tky')},
     works: [1,2,3].map(i => ({t: t('w'+i+'t')})),
-    contacts: {email: t('c_email')}, qrMode: 'vcard', logo: OWN.logo
+    contacts: {email: t('c_email')}, qrMode: 'link', logo: OWN.logo
   };
 }
 
 $('edT').textContent = 'Make your own card';
-$('edIntro').textContent = 'Fill in your details. Your QR code is made automatically: scanning it saves your name, affiliation and email to the other person’s contacts.';
+$('edIntro').textContent = 'Fill in your details. Your own QR code is made automatically: scanning it opens your card, where people can save your contact.';
 $('saveBtn').textContent = 'Show my card';
 function openEditor(){ fill(draft || BLANK); $('status').textContent = ''; $('edDlg').showModal(); }
 
@@ -251,13 +262,13 @@ $('ed').addEventListener('submit', e => {
   render(); $('edDlg').close(); window.scrollTo({top: 0, behavior: 'smooth'});
 });
 $('makeBtn').addEventListener('click', openEditor);
-$('backBtn').addEventListener('click', () => { D = OWN; mode = 'owner'; render(); });
+$('backBtn').addEventListener('click', () => { D = OWN; mode = 'owner'; if (location.hash) history.replaceState(null, '', location.pathname); render(); });
 document.addEventListener('click', e => { const cl = e.target.closest('[data-close]'); if (cl) cl.closest('dialog').close(); });
 
 $('qrBtn').addEventListener('click', () => {
   drawQR($('qrBox'), 480);
   $('qrBox').style.display = $('qrBox').firstChild ? '' : 'none';
-  $('qrUrl').textContent = D.qrMode === 'vcard' ? 'Scan to save ' + (D.name || 'this') + '’s contact' : D.url;
+  $('qrUrl').textContent = D.qrMode === 'link' ? 'Scan to open ' + (D.name || 'this') + '’s card' : D.url;
   $('qrDlg').showModal();
 });
 
@@ -309,6 +320,14 @@ $('copyImg').addEventListener('click', async () => {
   catch (e) { $('copyMsg').textContent = 'Copying is not available here. Press and hold the image to save it.'; }
 });
 
+$('vcfBtn').addEventListener('click', () => {
+  const txt = vcard(D).replace(/\n/g, '\r\n') + '\r\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], {type: 'text/vcard'}));
+  a.download = ((D.name || 'contact').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase() || 'contact') + '.vcf';
+  document.body.appendChild(a); a.click(); a.remove();
+});
+if (location.hash.startsWith('#c=')) { try { D = unpackCard(location.hash.slice(3)); mode = 'shared'; } catch (e) { D = OWN; } }
 render();
 if (document.fonts) document.fonts.ready.then(() => { readyKey = ''; prepare(); });
 }
