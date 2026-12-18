@@ -109,7 +109,6 @@ h2{font-size:13px;font-weight:700;color:var(--mute);margin:0 0 12px;letter-spaci
     <button class="btn b2" id="dlBtn" type="button">Download</button>
   </div>
   <div class="acts">
-    <button class="btn b3" id="vcfBtn" type="button">Save contact</button>
     <button class="btn b3" id="makeBtn" type="button">Make your own card</button>
     <button class="btn b3" id="backBtn" type="button" hidden>Back to original</button>
   </div>
@@ -335,13 +334,6 @@ $('copyImg').addEventListener('click', async () => {
   catch (e) { $('copyMsg').textContent = 'Copying is not available here. Press and hold the image to save it.'; }
 });
 
-$('vcfBtn').addEventListener('click', () => {
-  const txt = vcard(D).replace(/\n/g, '\r\n') + '\r\n';
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([txt], {type: 'text/vcard'}));
-  a.download = ((D.name || 'contact').trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase() || 'contact') + '.vcf';
-  document.body.appendChild(a); a.click(); a.remove();
-});
 if (location.hash.startsWith('#c=')) { try { D = unpackCard(location.hash.slice(3)); mode = 'shared'; document.body.classList.add('shared'); } catch (e) { D = OWN; } }
 async function showSharedImage(){
   if (mode !== 'shared') return;
